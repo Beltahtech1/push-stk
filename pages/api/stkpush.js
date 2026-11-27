@@ -1,8 +1,8 @@
 const normalizePhone = (value) => {
-  const digits = String(value || "").replace(/\\D/g, "");
-  if (/^0[17]\\d{8}$/.test(digits)) return "254" + digits.slice(1);
-  if (/^[17]\\d{8}$/.test(digits)) return "254" + digits;
-  if (/^254[17]\\d{8}$/.test(digits)) return digits;
+  const digits = String(value || "").replace(/\D/g, "");
+  if (/^0[17]\d{8}$/.test(digits)) return "254" + digits.slice(1);
+  if (/^[17]\d{8}$/.test(digits)) return "254" + digits;
+  if (/^254[17]\d{8}$/.test(digits)) return digits;
   return null;
 };
 
@@ -23,16 +23,16 @@ export default async function handler(req, res) {
   const shortcode = process.env.DARAJA_SHORTCODE;
   const environment = process.env.DARAJA_ENV === "production" ? "production" : "sandbox";
   const baseUrl = environment === "production" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke";
-  const callbackUrl = process.env.DARAJA_CALLBACK_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/api/callback` : "");
+  const callbackUrl = process.env.DARAJA_CALLBACK_URL || (process.env.VERCEL_URL ? \`https://\${process.env.VERCEL_URL}/api/callback\` : "");
 
   if (!DARAJA_CONSUMER_KEY || !DARAJA_CONSUMER_SECRET || !DARAJA_PASSKEY || !shortcode || !callbackUrl) {
     return res.status(500).json({ success: false, message: "Payment service is not fully configured. Please contact the administrator." });
   }
 
   try {
-    const auth = Buffer.from(`${DARAJA_CONSUMER_KEY}:${DARAJA_CONSUMER_SECRET}`).toString("base64");
-    const tokenResponse = await fetch(`${baseUrl}/oauth/v1/generate?grant_type=client_credentials`, {
-      headers: { Authorization: `Basic ${auth}` }
+    const auth = Buffer.from(\`\${DARAJA_CONSUMER_KEY}:\${DARAJA_CONSUMER_SECRET}\`).toString("base64");
+    const tokenResponse = await fetch(\`\${baseUrl}/oauth/v1/generate?grant_type=client_credentials\`, {
+      headers: { Authorization: \`Basic \${auth}\` }
     });
     const tokenData = await tokenResponse.json();
     if (!tokenResponse.ok || !tokenData.access_token) {
@@ -41,15 +41,15 @@ export default async function handler(req, res) {
     }
 
     const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, "").slice(0, 14);
-    const password = Buffer.from(`${shortcode}${DARAJA_PASSKEY}${timestamp}`).toString("base64");
-    const stkResponse = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
+    const password = Buffer.from(\`\${shortcode}\${DARAJA_PASSKEY}\${timestamp}\`).toString("base64");
+    const stkResponse = await fetch(\`\${baseUrl}/mpesa/stkpush/v1/processrequest\`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${tokenData.access_token}`, "Content-Type": "application/json" },
+      headers: { Authorization: \`Bearer \${tokenData.access_token}\`, "Content-Type": "application/json" },
       body: JSON.stringify({
         BusinessShortCode: shortcode,
         Password: password,
         Timestamp: timestamp,
-        TransactionType: process.env.DARAJA_TRANSACTION_TYPE || "CustomerPayBillOnline",
+        TransactionType: process.env.DARAJA_TRANSACTION_TYPE || "CustomerBuyGoodsOnline",
         Amount: amount,
         PartyA: phone,
         PartyB: shortcode,
